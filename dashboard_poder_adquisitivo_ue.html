@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poder Adquisitivo y Presión Fiscal en la UE (2000–2025)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .container { max-width: 1440px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 1.65rem; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
+    header p { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; max-width: 820px; }
+    .badge {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      background: var(--surface);
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+      align-items: center;
+    }
+    .control-group { display: flex; flex-direction: column; gap: 5px; }
+    .control-group label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600; }
+    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { color: #fff; border-color: var(--accent); }
+    .btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-title { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+    .kpi-value { font-size: 1.6rem; font-weight: 700; margin: 6px 0 4px; color: #fff; }
+    .kpi-sub { font-size: 0.8rem; color: var(--text-muted); }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+
+    /* Charts Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 1080px) {
+      .grid-2, .grid-equal { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 1.02rem; font-weight: 700; color: #fff; }
+    .card-sub { font-size: 0.8rem; color: var(--text-muted); }
+    .chart-box-tall { position: relative; height: 540px; width: 100%; }
+    .chart-box-med { position: relative; height: 340px; width: 100%; }
+
+    /* Country pills for trajectory */
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .pill.active { color: #fff; border-color: #fff; font-weight: 600; }
+
+    /* Table */
+    .table-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      width: 260px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    th:hover { color: #fff; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .tag-east { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; }
+    .tag-north { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .tag-south { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+
+    footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Poder Adquisitivo y Presión Fiscal Personal en la Unión Europea (2000–2025)</h1>
+      <p>Análisis comparado de los 22 países de la UE miembros de la OCDE: salario medio anual ajustado por inflación y paridad de poder adquisitivo (USD PPA constantes 2025) junto con el tipo medio efectivo soportado por las personas físicas (IRPF + cotizaciones sociales del trabajador sobre salario bruto).</p>
+    </div>
+    <div class="badge">Fuentes: OCDE Average Annual Wages &amp; Taxing Wages</div>
+  </header>
+
+  <!-- Global Filters -->
+  <div class="controls">
+    <div class="control-group">
+      <label>Periodo de comparación</label>
+      <div class="btn-group" id="periodButtons">
+        <button class="btn active" data-period="2000">2000 – 2025 (25 años)</button>
+        <button class="btn" data-period="2010">2010 – 2025 (15 años)</button>
+        <button class="btn" data-period="2020">2020 – 2025 (Post-COVID / Inflación)</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>Bloque regional</label>
+      <div class="btn-group" id="regionButtons">
+        <button class="btn active" data-region="ALL">Todos (22 países UE-OCDE)</button>
+        <button class="btn" data-region="Bálticos y Este">Bálticos y Este</button>
+        <button class="btn" data-region="Norte y Centro">Norte y Centro</button>
+        <button class="btn" data-region="Sur">Sur de Europa</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>Métrica gráfico principal</label>
+      <div class="btn-group" id="metricButtons">
+        <button class="btn active" data-metric="wageVar">Variación Salario Real (%)</button>
+        <button class="btn" data-metric="taxRate">Presión Fiscal Personal 2025 (%)</button>
+        <button class="btn" data-metric="taxVar">Variación Presión Fiscal (p.p.)</button>
+        <button class="btn" data-metric="netWage">Salario Bruto vs. Neto 2025 (PPA)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- Main Charts Row -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="mainChartTitle">Variación acumulada del salario real (2000–2025)</div>
+          <div class="card-sub" id="mainChartSub">Salario medio anual en USD PPA constantes de 2025</div>
+        </div>
+      </div>
+      <div class="chart-box-tall">
+        <canvas id="mainBarChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Cruce: Presión Fiscal Personal vs. Poder Adquisitivo</div>
+          <div class="card-sub">Eje X: Presión fiscal personal 2025 (%) | Eje Y: Variación salario real (%)</div>
+        </div>
+      </div>
+      <div class="chart-box-tall">
+        <canvas id="scatterChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Second Row: Historical trajectories -->
+  <div class="grid-equal">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Trayectoria Histórica Comparada (2000–2025)</div>
+          <div class="card-sub">Selecciona países para comparar su evolución</div>
+        </div>
+        <div class="btn-group" id="trajMetricButtons">
+          <button class="btn active" data-tmetric="wage">Salario Real (USD PPA)</button>
+          <button class="btn" data-tmetric="tax">Presión Fiscal Personal (%)</button>
+        </div>
+      </div>
+      <div class="pill-row" id="countryPills"></div>
+      <div class="chart-box-med">
+        <canvas id="trajectoryChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Desglose de Retención Directa sobre el Trabajador (2025)</div>
+          <div class="card-sub">IRPF neto vs. Cotizaciones sociales del empleado (% sobre salario bruto)</div>
+        </div>
+      </div>
+      <div class="chart-box-med">
+        <canvas id="taxBreakdownChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Table -->
+  <div class="card">
+    <div class="table-controls">
+      <div>
+        <div class="card-title">Tabla Detallada por País (2000–2025)</div>
+        <div class="card-sub">Haz clic en cualquier cabecera para ordenar. Valores monetarios en USD PPA constantes de 2025.</div>
+      </div>
+      <input type="text" id="searchInput" class="search-input" placeholder="Buscar país o región..." />
+    </div>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th data-sort="pais">País ⇅</th>
+            <th data-sort="region">Región ⇅</th>
+            <th data-sort="w2000">Bruto 2000 ⇅</th>
+            <th data-sort="w2010">Bruto 2010 ⇅</th>
+            <th data-sort="w2025">Bruto 2025 ⇅</th>
+            <th data-sort="wageVar">Var. Salario Real ⇅</th>
+            <th data-sort="t2000">Fiscal 2000 ⇅</th>
+            <th data-sort="t2025">Fiscal 2025 ⇅</th>
+            <th data-sort="taxVar">Var. Fiscal (p.p.) ⇅</th>
+            <th data-sort="net2025">Neto 2025 (PPA) ⇅</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <strong>Nota metodológica:</strong> Salarios expresados en USD a paridad de poder adquisitivo (PPA) constantes de 2025 (<em>OECD Average Annual Wages</em>). La presión fiscal personal corresponde al <em>Net Personal Average Tax Rate</em> de la OCDE (<em>Taxing Wages</em>, hogar tipo soltero sin hijos al 100 % del salario medio), que mide la suma de IRPF neto y cotizaciones sociales a cargo del trabajador dividida entre el salario bruto. No incluye las cotizaciones sociales a cargo de la empresa (que sí forman parte de la cuña fiscal total o <em>tax wedge</em>). Chipre, Malta, Bulgaria, Rumanía y Croacia no pertenecen a la OCDE y quedan fuera de esta serie homogénea.
+  </footer>
+</div>
+
+<script>
+const rawData = [
+  { pais: "Lituania",     region: "Bálticos y Este", w2000: 18828, w2010: 31213, w2020: 50123, w2025: 58112, t2000: 31.2, t2010: 27.6, t2020: 36.8, t2025: 38.7, irpf2025: 19.2, ssc2025: 19.5 },
+  { pais: "Letonia",      region: "Bálticos y Este", w2000: 15300, w2010: 25601, w2020: 39810, w2025: 44709, t2000: 29.5, t2010: 31.4, t2020: 29.2, t2025: 28.6, irpf2025: 18.1, ssc2025: 10.5 },
+  { pais: "Estonia",      region: "Bálticos y Este", w2000: 16870, w2010: 28995, w2020: 40390, w2025: 41019, t2000: 22.8, t2010: 19.8, t2020: 16.8, t2025: 20.4, irpf2025: 18.8, ssc2025: 1.6  },
+  { pais: "Hungría",      region: "Bálticos y Este", w2000: 20304, w2010: 27273, w2020: 32961, w2025: 39145, t2000: 37.2, t2010: 31.2, t2020: 33.5, t2025: 33.5, irpf2025: 15.0, ssc2025: 18.5 },
+  { pais: "Rep. Checa",   region: "Bálticos y Este", w2000: 24204, w2010: 33932, w2020: 42330, w2025: 43607, t2000: 22.5, t2010: 22.5, t2020: 25.1, t2025: 21.3, irpf2025: 9.7,  ssc2025: 11.6 },
+  { pais: "Polonia",      region: "Bálticos y Este", w2000: 27946, w2010: 32758, w2020: 42179, w2025: 49074, t2000: 26.8, t2010: 24.3, t2020: 24.0, t2025: 24.8, irpf2025: 7.0,  ssc2025: 17.8 },
+  { pais: "Eslovaquia",   region: "Bálticos y Este", w2000: 22206, w2010: 30353, w2020: 36846, w2025: 37832, t2000: 20.1, t2010: 21.3, t2020: 23.8, t2025: 24.4, irpf2025: 11.0, ssc2025: 13.4 },
+  { pais: "Eslovenia",    region: "Bálticos y Este", w2000: 38068, w2010: 49626, w2020: 56492, w2025: 63376, t2000: 34.4, t2010: 33.4, t2020: 34.2, t2025: 35.1, irpf2025: 12.0, ssc2025: 23.1 },
+  { pais: "Irlanda",      region: "Norte y Centro",  w2000: 48117, w2010: 68116, w2020: 72134, w2025: 70113, t2000: 21.6, t2010: 21.4, t2020: 23.6, t2025: 25.2, irpf2025: 21.2, ssc2025: 4.0  },
+  { pais: "Suecia",       region: "Norte y Centro",  w2000: 45863, w2010: 55267, w2020: 62495, w2025: 61443, t2000: 33.4, t2010: 24.7, t2020: 24.3, t2025: 22.6, irpf2025: 15.6, ssc2025: 7.0  },
+  { pais: "Dinamarca",    region: "Norte y Centro",  w2000: 60085, w2010: 70244, w2020: 76857, w2025: 78090, t2000: 41.2, t2010: 36.3, t2020: 35.4, t2025: 35.3, irpf2025: 35.3, ssc2025: 0.0  },
+  { pais: "Luxemburgo",   region: "Norte y Centro",  w2000: 77473, w2010: 86178, w2020: 90997, w2025: 98530, t2000: 27.9, t2010: 26.8, t2020: 29.8, t2025: 30.4, irpf2025: 18.1, ssc2025: 12.3 },
+  { pais: "Finlandia",    region: "Norte y Centro",  w2000: 52219, w2010: 61132, w2020: 63100, w2025: 63053, t2000: 34.1, t2010: 29.2, t2020: 30.2, t2025: 29.8, irpf2025: 19.6, ssc2025: 10.2 },
+  { pais: "Francia",      region: "Norte y Centro",  w2000: 50339, w2010: 57667, w2020: 58327, w2025: 60483, t2000: 28.8, t2010: 27.8, t2020: 27.5, t2025: 28.1, irpf2025: 16.9, ssc2025: 11.2 },
+  { pais: "Alemania",     region: "Norte y Centro",  w2000: 64046, w2010: 65869, w2020: 74807, w2025: 76285, t2000: 44.0, t2010: 39.2, t2020: 38.9, t2025: 37.5, irpf2025: 17.0, ssc2025: 20.5 },
+  { pais: "Portugal",     region: "Sur",             w2000: 38604, w2010: 39084, w2020: 39461, w2025: 44937, t2000: 22.4, t2010: 23.0, t2020: 27.1, t2025: 28.3, irpf2025: 17.3, ssc2025: 11.0 },
+  { pais: "Austria",      region: "Norte y Centro",  w2000: 67705, w2010: 73745, w2020: 75824, w2025: 78301, t2000: 31.0, t2010: 32.7, t2020: 31.6, t2025: 31.2, irpf2025: 13.1, ssc2025: 18.1 },
+  { pais: "Bélgica",      region: "Norte y Centro",  w2000: 71615, w2010: 74389, w2020: 75471, w2025: 80009, t2000: 43.0, t2010: 42.6, t2020: 39.5, t2025: 39.5, irpf2025: 25.5, ssc2025: 14.0 },
+  { pais: "España",       region: "Sur",             w2000: 53409, w2010: 58022, w2020: 55380, w2025: 57779, t2000: 19.8, t2010: 21.6, t2020: 20.6, t2025: 21.5, irpf2025: 15.0, ssc2025: 6.5  },
+  { pais: "Países Bajos", region: "Norte y Centro",  w2000: 75116, w2010: 81996, w2020: 81772, w2025: 80136, t2000: 33.2, t2010: 31.2, t2020: 28.6, t2025: 28.4, irpf2025: 16.5, ssc2025: 11.9 },
+  { pais: "Grecia",       region: "Sur",             w2000: 32710, w2010: 41643, w2020: 32517, w2025: 32412, t2000: 21.1, t2010: 23.4, t2020: 25.4, t2025: 25.1, irpf2025: 11.2, ssc2025: 13.9 },
+  { pais: "Italia",       region: "Sur",             w2000: 55459, w2010: 57790, w2020: 52901, w2025: 53864, t2000: 28.2, t2010: 29.8, t2020: 31.0, t2025: 29.9, irpf2025: 20.4, ssc2025: 9.5  }
+];
+
+let state = {
+  period: "2000",
+  region: "ALL",
+  metric: "wageVar",
+  trajMetric: "wage",
+  selectedTrajCountries: ["Alemania", "Francia", "España", "Italia", "Grecia", "Polonia"],
+  sortCol: "wageVar",
+  sortDir: "desc",
+  search: ""
+};
+
+const fmtInt = (n) => Math.round(n).toLocaleString("es-ES");
+const fmtPct = (n, sign = false) => {
+  const s = sign && n > 0 ? "+" : "";
+  return s + n.toFixed(1).replace(".", ",") + " %";
+};
+const fmtPP = (n) => {
+  const s = n > 0 ? "+" : "";
+  return s + n.toFixed(1).replace(".", ",") + " p.p.";
+};
+
+function enrichData() {
+  return rawData
+    .filter(d => state.region === "ALL" || d.region === state.region)
+    .map(d => {
+      const baseW = d["w" + state.period];
+      const baseT = d["t" + state.period];
+      const wageVar = ((d.w2025 / baseW) - 1) * 100;
+      const taxVar = d.t2025 - baseT;
+      const net2025 = d.w2025 * (1 - d.t2025 / 100);
+      return { ...d, baseW, baseT, wageVar, taxVar, net2025 };
+    });
+}
+
+let mainChart, scatterChart, trajectoryChart, breakdownChart;
+
+function updateKPIs(data) {
+  const avgWageVar = data.reduce((a, b) => a + b.wageVar, 0) / data.length;
+  const avgTax2025 = data.reduce((a, b) => a + b.t2025, 0) / data.length;
+  const avgTaxVar = data.reduce((a, b) => a + b.taxVar, 0) / data.length;
+  const avgNet2025 = data.reduce((a, b) => a + b.net2025, 0) / data.length;
+  const losers = data.filter(d => d.wageVar < 0).length;
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-title">Var. Media Salario Real (${state.period}–2025)</div>
+      <div class="kpi-value ${avgWageVar >= 0 ? 'pos' : 'neg'}">${fmtPct(avgWageVar, true)}</div>
+      <div class="kpi-sub">${losers} país(es) con pérdida neta de poder adquisitivo</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Presión Fiscal Personal Media (2025)</div>
+      <div class="kpi-value">${fmtPct(avgTax2025)}</div>
+      <div class="kpi-sub">IRPF + cotizaciones del trabajador sobre bruto</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Var. Presión Fiscal (${state.period}–2025)</div>
+      <div class="kpi-value ${avgTaxVar <= 0 ? 'pos' : 'warn'}">${fmtPP(avgTaxVar)}</div>
+      <div class="kpi-sub">${avgTaxVar > 0 ? 'Subida media de carga directa' : 'Alivio fiscal medio en el periodo'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Salario Neto Medio Disponible (2025)</div>
+      <div class="kpi-value">${fmtInt(avgNet2025)} $</div>
+      <div class="kpi-sub">USD PPA constantes tras impuestos personales</div>
+    </div>
+  `;
+}
+
+function renderMainChart(data) {
+  const ctx = document.getElementById("mainBarChart").getContext("2d");
+  if (mainChart) mainChart.destroy();
+
+  let sorted = [...data];
+  const titleEl = document.getElementById("mainChartTitle");
+  const subEl = document.getElementById("mainChartSub");
+
+  if (state.metric === "wageVar") {
+    sorted.sort((a, b) => b.wageVar - a.wageVar);
+    titleEl.textContent = `Variación acumulada del salario real (${state.period}–2025)`;
+    subEl.textContent = "Salario medio anual en USD PPA constantes de 2025";
+    mainChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: sorted.map(d => d.pais),
+        datasets: [{
+          label: "Variación salario real (%)",
+          data: sorted.map(d => Number(d.wageVar.toFixed(1))),
+          backgroundColor: sorted.map(d => d.wageVar < 0 ? "#ef4444" : (d.wageVar < 12 ? "#f59e0b" : "#10b981")),
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (c) => {
+                const item = sorted[c.dataIndex];
+                return ` ${fmtPct(item.wageVar, true)} (${fmtInt(item.baseW)} $ → ${fmtInt(item.w2025)} $ PPA)`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { color: "#334155" }, ticks: { color: "#94a3b8", callback: v => v + "%" } },
+          y: { grid: { display: false }, ticks: { color: "#f1f5f9", font: { size: 11 } } }
+        }
+      }
+    });
+  } else if (state.metric === "taxRate") {
+    sorted.sort((a, b) => b.t2025 - a.t2025);
+    titleEl.textContent = "Presión fiscal media sobre personas físicas (2025)";
+    subEl.textContent = "IRPF + cotizaciones sociales del trabajador (% sobre salario bruto)";
+    mainChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: sorted.map(d => d.pais),
+        datasets: [{
+          label: "Presión fiscal 2025 (%)",
+          data: sorted.map(d => d.t2025),
+          backgroundColor: sorted.map(d => d.t2025 >= 35 ? "#ef4444" : (d.t2025 >= 27 ? "#38bdf8" : "#10b981")),
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (c) => {
+                const item = sorted[c.dataIndex];
+                return ` ${fmtPct(item.t2025)} (Var. ${state.period}–2025: ${fmtPP(item.taxVar)})`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { color: "#334155" }, ticks: { color: "#94a3b8", callback: v => v + "%" } },
+          y: { grid: { display: false }, ticks: { color: "#f1f5f9", font: { size: 11 } } }
+        }
+      }
+    });
+  } else if (state.metric === "taxVar") {
+    sorted.sort((a, b) => b.taxVar - a.taxVar);
+    titleEl.textContent = `Variación de la presión fiscal personal (${state.period}–2025)`;
+    subEl.textContent = "Cambio en puntos porcentuales (p.p.) del tipo medio efectivo del trabajador";
+    mainChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: sorted.map(d => d.pais),
+        datasets: [{
+          label: "Variación fiscal (p.p.)",
+          data: sorted.map(d => Number(d.taxVar.toFixed(1))),
+          backgroundColor: sorted.map(d => d.taxVar > 0 ? "#ef4444" : "#10b981"),
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (c) => {
+                const item = sorted[c.dataIndex];
+                return ` ${fmtPP(item.taxVar)} (${fmtPct(item.baseT)} → ${fmtPct(item.t2025)})`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { color: "#334155" }, ticks: { color: "#94a3b8", callback: v => (v > 0 ? "+" : "") + v + " p.p." } },
+          y: { grid: { display: false }, ticks: { color: "#f1f5f9", font: { size: 11 } } }
+        }
+      }
+    });
+  } else {
+    sorted.sort((a, b) => b.w2025 - a.w2025);
+    titleEl.textContent = "Salario Bruto vs. Salario Neto tras Impuestos Personales (2025)";
+    subEl.textContent = "USD PPA constantes de 2025";
+    mainChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: sorted.map(d => d.pais),
+        datasets: [
+          {
+            label: "Salario Neto (PPA)",
+            data: sorted.map(d => Math.round(d.net2025)),
+            backgroundColor: "#10b981",
+            borderRadius: 3
+          },
+          {
+            label: "Impuestos Personales (IRPF + Cotiz. Trabajador)",
+            data: sorted.map(d => Math.round(d.w2025 - d.net2025)),
+            backgroundColor: "#ef4444",
+            borderRadius: 3
+          }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: "#cbd5e1", font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: (c) => ` ${c.dataset.label}: ${fmtInt(c.raw)} $ PPA`
+            }
+          }
+        },
+        scales: {
+          x: { stacked: true, grid: { color: "#334155" }, ticks: { color: "#94a3b8", callback: v => fmtInt(v) } },
+          y: { stacked: true, grid: { display: false }, ticks: { color: "#f1f5f9", font: { size: 11 } } }
+        }
+      }
+    });
+  }
+}
+
+function renderScatterChart(data) {
+  const ctx = document.getElementById("scatterChart").getContext("2d");
+  if (scatterChart) scatterChart.destroy();
+
+  const regions = {
+    "Bálticos y Este": { color: "#a855f7", items: [] },
+    "Norte y Centro":  { color: "#38bdf8", items: [] },
+    "Sur":             { color: "#f59e0b", items: [] }
+  };
+
+  data.forEach(d => {
+    if (regions[d.region]) {
+      regions[d.region].items.push({
+        x: d.t2025,
+        y: Number(d.wageVar.toFixed(1)),
+        pais: d.pais,
+        taxVar: d.taxVar
+      });
+    }
+  });
+
+  scatterChart = new Chart(ctx, {
+    type: "scatter",
+    data: {
+      datasets: Object.entries(regions).map(([name, obj]) => ({
+        label: name,
+        data: obj.items,
+        backgroundColor: obj.color,
+        pointRadius: 6,
+        pointHoverRadius: 8
+      }))
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: "#cbd5e1" } },
+        tooltip: {
+          callbacks: {
+            label: (c) => {
+              const p = c.raw;
+              return `${p.pais}: Fiscal ${fmtPct(p.x)} (${fmtPP(p.taxVar)}) | Salario Real ${fmtPct(p.y, true)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          title: { display: true, text: "Presión fiscal personal 2025 (%)", color: "#94a3b8" },
+          grid: { color: "#334155" },
+          ticks: { color: "#94a3b8", callback: v => v + "%" }
+        },
+        y: {
+          title: { display: true, text: `Variación salario real ${state.period}–2025 (%)`, color: "#94a3b8" },
+          grid: { color: "#334155" },
+          ticks: { color: "#94a3b8", callback: v => v + "%" }
+        }
+      }
+    }
+  });
+}
+
+const palette = ["#38bdf8", "#10b981", "#f59e0b", "#ef4444", "#a855f7", "#ec4899", "#14b8a6", "#f97316"];
+
+function renderPills() {
+  const candidateCountries = ["Alemania", "Francia", "España", "Italia", "Grecia", "Polonia", "Irlanda", "Suecia", "Bélgica", "Lituania"];
+  const container = document.getElementById("countryPills");
+  container.innerHTML = candidateCountries.map(c => {
+    const active = state.selectedTrajCountries.includes(c) ? "active" : "";
+    return `<span class="pill ${active}" data-country="${c}">${c}</span>`;
+  }).join("");
+
+  container.querySelectorAll(".pill").forEach(el => {
+    el.addEventListener("click", () => {
+      const c = el.dataset.country;
+      if (state.selectedTrajCountries.includes(c)) {
+        if (state.selectedTrajCountries.length > 1) {
+          state.selectedTrajCountries = state.selectedTrajCountries.filter(x => x !== c);
+        }
+      } else {
+        state.selectedTrajCountries.push(c);
+      }
+      renderPills();
+      renderTrajectoryChart();
+    });
+  });
+}
+
+function renderTrajectoryChart() {
+  const ctx = document.getElementById("trajectoryChart").getContext("2d");
+  if (trajectoryChart) trajectoryChart.destroy();
+
+  const years = ["2000", "2010", "2020", "2025"];
+  const datasets = state.selectedTrajCountries.map((name, idx) => {
+    const row = rawData.find(d => d.pais === name);
+    const color = palette[idx % palette.length];
+    return {
+      label: name,
+      data: years.map(y => state.trajMetric === "wage" ? row["w" + y] : row["t" + y]),
+      borderColor: color,
+      backgroundColor: color,
+      tension: 0.25,
+      borderWidth: 2.3,
+      pointRadius: 4
+    };
+  });
+
+  trajectoryChart = new Chart(ctx, {
+    type: "line",
+    data: { labels: years, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: "#cbd5e1", font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: (c) => state.trajMetric === "wage"
+              ? ` ${c.dataset.label}: ${fmtInt(c.raw)} $ PPA`
+              : ` ${c.dataset.label}: ${fmtPct(c.raw)}`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: "#334155" }, ticks: { color: "#94a3b8" } },
+        y: {
+          grid: { color: "#334155" },
+          ticks: {
+            color: "#94a3b8",
+            callback: v => state.trajMetric === "wage" ? fmtInt(v) : v + "%"
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderBreakdownChart(data) {
+  const ctx = document.getElementById("taxBreakdownChart").getContext("2d");
+  if (breakdownChart) breakdownChart.destroy();
+
+  const sorted = [...data].sort((a, b) => b.t2025 - a.t2025).slice(0, 12);
+
+  breakdownChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: sorted.map(d => d.pais),
+      datasets: [
+        {
+          label: "IRPF Neto (% bruto)",
+          data: sorted.map(d => d.irpf2025),
+          backgroundColor: "#38bdf8"
+        },
+        {
+          label: "Cotizaciones Empleado (% bruto)",
+          data: sorted.map(d => d.ssc2025),
+          backgroundColor: "#a855f7"
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: "#cbd5e1", font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: (c) => ` ${c.dataset.label}: ${fmtPct(c.raw)}`
+          }
+        }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: "#cbd5e1", font: { size: 10 } } },
+        y: { stacked: true, grid: { color: "#334155" }, ticks: { color: "#94a3b8", callback: v => v + "%" } }
+      }
+    }
+  });
+}
+
+function renderTable(data) {
+  const q = state.search.toLowerCase().trim();
+  let rows = data.filter(d => d.pais.toLowerCase().includes(q) || d.region.toLowerCase().includes(q));
+
+  rows.sort((a, b) => {
+    let valA = a[state.sortCol];
+    let valB = b[state.sortCol];
+    if (typeof valA === "string") {
+      return state.sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
+    }
+    return state.sortDir === "asc" ? valA - valB : valB - valA;
+  });
+
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = rows.map(d => {
+    const tagClass = d.region === "Bálticos y Este" ? "tag-east" : (d.region === "Sur" ? "tag-south" : "tag-north");
+    return `
+      <tr>
+        <td><strong>${d.pais}</strong></td>
+        <td><span class="tag ${tagClass}">${d.region}</span></td>
+        <td>${fmtInt(d.w2000)} $</td>
+        <td>${fmtInt(d.w2010)} $</td>
+        <td><strong>${fmtInt(d.w2025)} $</strong></td>
+        <td class="${d.wageVar < 0 ? 'neg' : 'pos'}"><strong>${fmtPct(d.wageVar, true)}</strong></td>
+        <td>${fmtPct(d.t2000)}</td>
+        <td><strong>${fmtPct(d.t2025)}</strong></td>
+        <td class="${d.taxVar > 0 ? 'neg' : 'pos'}">${fmtPP(d.taxVar)}</td>
+        <td>${fmtInt(d.net2025)} $</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function refreshAll() {
+  const data = enrichData();
+  updateKPIs(data);
+  renderMainChart(data);
+  renderScatterChart(data);
+  renderBreakdownChart(data);
+  renderTable(data);
+}
+
+// Event listeners
+document.querySelectorAll("#periodButtons .btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#periodButtons .btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.period = btn.dataset.period;
+    refreshAll();
+  });
+});
+
+document.querySelectorAll("#regionButtons .btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#regionButtons .btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.region = btn.dataset.region;
+    refreshAll();
+  });
+});
+
+document.querySelectorAll("#metricButtons .btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#metricButtons .btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.metric = btn.dataset.metric;
+    refreshAll();
+  });
+});
+
+document.querySelectorAll("#trajMetricButtons .btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#trajMetricButtons .btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.trajMetric = btn.dataset.tmetric;
+    renderTrajectoryChart();
+  });
+});
+
+document.querySelectorAll("#dataTable th").forEach(th => {
+  th.addEventListener("click", () => {
+    const col = th.dataset.sort;
+    if (state.sortCol === col) {
+      state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+    } else {
+      state.sortCol = col;
+      state.sortDir = "desc";
+    }
+    renderTable(enrichData());
+  });
+});
+
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  state.search = e.target.value;
+  renderTable(enrichData());
+});
+
+// Init
+renderPills();
+renderTrajectoryChart();
+refreshAll();
+</script>
+</body>
+</html>
